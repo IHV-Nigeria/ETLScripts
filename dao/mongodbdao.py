@@ -179,8 +179,10 @@ def get_containers_by_datim_list(db, datim_codes, db_name=config.MONGO_DATABASE_
             "$in": datim_codes
         }
     }
+
+    count = db.container.count_documents(query)
     
-    return db.container.find(query)
+    return db.container.find(query), count
 
 def get_container_by_datim_list_size(db, datim_codes, db_name=config.MONGO_DATABASE_NAME):
     """

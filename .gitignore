@@ -24,3 +24,11 @@ Extractors/File Exporters/output/*.csv
 *.log
 Extractors/Postgre Importers/*.log
 utils/decryptor.py
+
+# Local IDE, Airflow, and WSL artifacts
+.idea/
+.env
+airflow/.env
+airflow/.wslconfig
+airflow/DockerDesktopWSL/
+*.vhdx

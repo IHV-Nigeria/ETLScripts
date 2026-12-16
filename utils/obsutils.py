@@ -12,7 +12,7 @@ def get_first_obs_with_values(doc, form_id, concept_id, value_coded_arr, earlies
     matching_obs = []
 
     # Normalize the cutoff date once at the start
-    target_cutoff = commonutils.normalize_clinical_date(earliest_cutoff_datetime or datetime(1900,1,1))
+    target_cutoff = commonutils.validate_date(earliest_cutoff_datetime or datetime(1900,1,1))
     
     for obs in obs_list:
         # Check basic criteria
@@ -25,7 +25,7 @@ def get_first_obs_with_values(doc, form_id, concept_id, value_coded_arr, earlies
             #   continue
             
             # Normalize the observation date
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))      
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))      
             
             if isinstance(obs_dt, datetime):
                 # Compare two normalized, naive WAT datetimes
@@ -37,14 +37,14 @@ def get_first_obs_with_values(doc, form_id, concept_id, value_coded_arr, earlies
         
     # 4. Sort using the normalized dates to ensure stability
     matching_obs.sort(
-        key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1), 
+        key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1), 
         reverse=False
     )
     
     return matching_obs[0]
 
 
-def get_first_obs(doc,form_id,concept_id, earliest_cutoff_datetime: Optional[datetime] = None):
+def get_first_obs(doc,form_id,concept_id, cutoff_datetime: Optional[datetime] = None):
     obs_list = doc.get("messageData", {}).get("obs", [])
     matching_obs = []
 
@@ -55,14 +55,14 @@ def get_first_obs(doc,form_id,concept_id, earliest_cutoff_datetime: Optional[dat
             obs.get("voided") == 0):
             
             # 2. Access the datetime object directly
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             
             # Ensure it is a valid datetime object before comparing
             if isinstance(obs_dt, datetime):
                 # 2. Check the optional earliest cutoff
                 # If None, the condition is always True. 
-                # If provided, obs_dt must be >= cutoff.
-                if earliest_cutoff_datetime is None or obs_dt >= earliest_cutoff_datetime:
+                # If provided, obs_dt must be <= cutoff.
+                if cutoff_datetime is None or obs_dt <= cutoff_datetime:
                     matching_obs.append(obs)
                 
 
@@ -70,7 +70,7 @@ def get_first_obs(doc,form_id,concept_id, earliest_cutoff_datetime: Optional[dat
         return None
         
     # 3. Sort by the actual datetime objects (Oldest first)
-    matching_obs.sort(key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1))
+    matching_obs.sort(key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1))
     
     return matching_obs[0]
 
@@ -92,7 +92,7 @@ def get_obs_by_concept_ids(doc, concept_ids: List[int]) -> list:
         if obs.get("conceptId") not in concept_ids:
             continue
 
-        obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+        obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
         if not isinstance(obs_dt, datetime):
             continue
 
@@ -179,7 +179,7 @@ def get_last_obs_with_valuecoded_before_date(doc, form_id, concept_id, value_cod
 
     if cutoff_datetime is None:
         cutoff_datetime = datetime.now()
-    cutoff_datetime=commonutils.normalize_clinical_date(cutoff_datetime)
+    cutoff_datetime=commonutils.validate_date(cutoff_datetime)
 
     for obs in obs_list:
         # 1. Check basic criteria
@@ -189,7 +189,7 @@ def get_last_obs_with_valuecoded_before_date(doc, form_id, concept_id, value_cod
             obs.get("valueCoded") in value_coded_arr):
             
             # 2. Access the datetime object directly
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             
             # Ensure it is a valid datetime object before comparing
             if isinstance(obs_dt, datetime):
@@ -223,7 +223,7 @@ def get_last_obs_before_date(doc, form_id, concept_id, cutoff_datetime: Optional
 
     # 1. Standardize the cutoff to be Naive and WAT (+1)
     # If None, it defaults to Now (standardized)
-    target_cutoff = commonutils.normalize_clinical_date(cutoff_datetime or datetime.now())
+    target_cutoff = commonutils.validate_date(cutoff_datetime or datetime.now())
     
     matching_obs = []
 
@@ -234,7 +234,7 @@ def get_last_obs_before_date(doc, form_id, concept_id, cutoff_datetime: Optional
             obs.get("voided") == 0):
             
             # 2. Standardize the clinical date from MongoDB
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             
             # 3. Safe comparison between two normalized datetimes.
             # Include observations exactly at the cutoff.
@@ -246,7 +246,7 @@ def get_last_obs_before_date(doc, form_id, concept_id, cutoff_datetime: Optional
 
     # 4. Sort using the normalized dates to ensure stability
     matching_obs.sort(
-        key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1), 
+        key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1), 
         reverse=True
     )
     
@@ -271,7 +271,7 @@ def get_last_pregnant_obs(doc, form_id : Optional[int] = legacy.constants.CARE_C
 
     # 1. Standardize the cutoff to be Naive and WAT (+1)
     # If None, it defaults to Now (standardized)
-    target_cutoff = commonutils.normalize_clinical_date(cutoff_datetime or datetime.now())
+    target_cutoff = commonutils.validate_date(cutoff_datetime or datetime.now())
 
     matching_obs = []
 
@@ -283,7 +283,7 @@ def get_last_pregnant_obs(doc, form_id : Optional[int] = legacy.constants.CARE_C
                 obs.get("variableValue") == "Pregnant"):
 
             # 2. Standardize the clinical date from MongoDB
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
 
             # 3. Safe comparison between two normalized datetimes.
             # Include observations exactly at the cutoff.
@@ -295,7 +295,7 @@ def get_last_pregnant_obs(doc, form_id : Optional[int] = legacy.constants.CARE_C
 
     # 4. Sort using the normalized dates to ensure stability
     matching_obs.sort(
-        key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1),
+        key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1),
         reverse=True
     )
 
@@ -330,7 +330,7 @@ def get_nth_obs_of_last_x_obs_with_valuecoded(doc, form_id, concept_id,  value_c
         return None
 
     # 3. Sort by the actual datetime objects (Oldest first)
-    matching_obs.sort(key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1), reverse=False)
+    matching_obs.sort(key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1), reverse=False)
 
     # 4. Limit to last x observations
     limited_obs_list = matching_obs[:x]
@@ -409,7 +409,7 @@ def get_lab_obs_by_encounter_id(doc, encounter_id, concept_id):
         return None
 
     matching_obs.sort(
-        key=lambda obs: commonutils.normalize_clinical_date(obs.get("obsDatetime")) or datetime(1900, 1, 1)
+        key=lambda obs: commonutils.validate_date(obs.get("obsDatetime")) or datetime(1900, 1, 1)
     )
     return matching_obs[0]
 
@@ -441,7 +441,7 @@ def get_nth_obs_of_last_x_obs2(doc, form_id, concept_id, n, x, cutoff_datetime: 
 
     # 3. Sort by encounterDatetime (Oldest to Newest)
     # Using .get() for the sort key handles potential missing dates
-    matching_obs_list.sort(key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1))
+    matching_obs_list.sort(key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1))
 
     # 4. Limit to last x observations
     limited_obs_list = matching_obs_list[:x]
@@ -603,8 +603,8 @@ def get_nth_obs2(doc, form_id, concept_id, n, cutoff_datetime: Optional[datetime
     if not obs_list:
         return None
     
-    #target_cutoff = commonutils.normalize_clinical_date(cutoff_datetime or datetime(1900,1,1)) 
-    cutoff_datetime = commonutils.normalize_clinical_date(cutoff_datetime or datetime(2024,10,1)) if cutoff_datetime else None
+    #target_cutoff = commonutils.validate_date(cutoff_datetime or datetime(1900,1,1)) 
+    cutoff_datetime = commonutils.validate_date(cutoff_datetime or datetime(2024,10,1)) if cutoff_datetime else None
 
     matching_obs_list = []
 
@@ -614,7 +614,7 @@ def get_nth_obs2(doc, form_id, concept_id, n, cutoff_datetime: Optional[datetime
             e.get("conceptId") == concept_id and 
             e.get("voided") == 0):
             
-            obs_dt = commonutils.normalize_clinical_date(e.get('obsDatetime'))
+            obs_dt = commonutils.validate_date(e.get('obsDatetime'))
             
             # 2. Check if the date exists and handle the optional cutoff
             if isinstance(obs_dt, datetime):
@@ -628,7 +628,7 @@ def get_nth_obs2(doc, form_id, concept_id, n, cutoff_datetime: Optional[datetime
 
     # 3. Sort by encounterDatetime (Oldest to Newest)
     # Using .get() for the sort key handles potential missing dates
-    matching_obs_list.sort(key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1))
+    matching_obs_list.sort(key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1))
 
     # 4. Return the nth item (Index is n-1)
     # Check if the list is long enough to avoid IndexError
@@ -649,7 +649,7 @@ def get_obs_with_group_id(doc, form_id, encounter_id, search_obs_concept_id,obs_
             obs.get("voided") == 0 ):
 
             # 2. Access the datetime object directly
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             if isinstance(obs_dt, datetime):
                 matching_obs.append(obs)
                 
@@ -662,7 +662,7 @@ def get_first_obs_with_value(doc,form_id,concept_id, value_coded_arr, earliest_c
     matching_obs = []
 
     # FIX 1: Normalize the cutoff date once at the start
-    target_cutoff = commonutils.normalize_clinical_date(earliest_cutoff_datetime)
+    target_cutoff = commonutils.validate_date(earliest_cutoff_datetime)
     
     # FIX 2: Ensure value_coded_arr is a list of strings if your JSON stores them as strings
     # Or cast the obs.get("valueCoded") to int below.
@@ -682,7 +682,7 @@ def get_first_obs_with_value(doc,form_id,concept_id, value_coded_arr, earliest_c
             val_as_int in value_coded_arr):
             
             # Normalize the observation date
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))      
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))      
             
             if isinstance(obs_dt, datetime):
                 # FIX 3: Compare two normalized, naive WAT datetimes
@@ -703,12 +703,12 @@ def get_first_obs_with_value(doc,form_id,concept_id, value_coded_arr, earliest_c
 def getValueDatetimeFromObs(obs):
     if obs is None:
         return None
-    return commonutils.normalize_clinical_date(obs.get("valueDatetime"))
+    return commonutils.validate_date(obs.get("valueDatetime"))
 
 def getObsDatetimeFromObs(obs):
     if obs is None:
         return None
-    return commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+    return commonutils.validate_date(obs.get("obsDatetime"))
 
 def getValueNumericFromObs(obs):
     if obs is None:
@@ -761,7 +761,7 @@ def getAllObsWithConceptIDRemoveDuplicateByDate(doc, form_id, concept_id, cutoff
                     obs_dict[concept_id] = obs
 
     # sort the obs by datetime in ascending order and return as a list. Oldest first
-    sorted_obs = sorted(obs_dict.values(), key=lambda x: commonutils.normalize_clinical_date(x.get("obsDatetime")) or datetime(1900,1,1))
+    sorted_obs = sorted(obs_dict.values(), key=lambda x: commonutils.validate_date(x.get("obsDatetime")) or datetime(1900,1,1))
     return sorted_obs
 
     return list(obs_dict.values())
@@ -780,7 +780,7 @@ def get_first_obs_after_date(doc, form_id, concept_id, cutoff_datetime: Optional
             obs.get("conceptId") == concept_id and
             obs.get("voided") == 0):
 
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             if isinstance(obs_dt, datetime) and obs_dt > cutoff_datetime:
                 matching_obs.append(obs)
 
@@ -788,7 +788,7 @@ def get_first_obs_after_date(doc, form_id, concept_id, cutoff_datetime: Optional
         return None
 
     # Sort by the actual datetime objects (Oldest first)
-    matching_obs.sort(key=lambda x: commonutils.normalize_clinical_date(x.get('obsDatetime')) or datetime(1900,1,1))
+    matching_obs.sort(key=lambda x: commonutils.validate_date(x.get('obsDatetime')) or datetime(1900,1,1))
     
     return matching_obs[0]    
 
@@ -812,15 +812,15 @@ def get_first_obs_between_dates(doc, form_id, concept_id, start_datetime, end_da
     obs_list = doc.get("messageData", {}).get("obs", [])
     matching_obs = []
 
-    end_datetime=commonutils.normalize_clinical_date(end_datetime)
-    start_datetime=commonutils.normalize_clinical_date(start_datetime)  
+    end_datetime=commonutils.validate_date(end_datetime)
+    start_datetime=commonutils.validate_date(start_datetime)  
 
     for obs in obs_list:
         if (obs.get("formId") == form_id and
             obs.get("conceptId") == concept_id and
             obs.get("voided") == 0):
 
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             if isinstance(obs_dt, datetime) and start_datetime and end_datetime:
                 if start_datetime <= obs_dt <= end_datetime:
                     matching_obs.append(obs)
@@ -830,7 +830,7 @@ def get_first_obs_between_dates(doc, form_id, concept_id, start_datetime, end_da
         return None
 
     # Sort by datetime in ascending order and return the first one
-    matching_obs.sort(key=lambda x: commonutils.normalize_clinical_date(x.get("obsDatetime")) or datetime(1900,1,1))
+    matching_obs.sort(key=lambda x: commonutils.validate_date(x.get("obsDatetime")) or datetime(1900,1,1))
     return matching_obs[0]
 
 def get_first_unsuppressed_viral_load_between_dates(doc, form_id, concept_id, start_datetime, end_datetime, suppression_threshold):
@@ -840,8 +840,8 @@ def get_first_unsuppressed_viral_load_between_dates(doc, form_id, concept_id, st
 
     # 2. Normalize input boundaries
     # Using your commonutils or native datetime if commonutils isn't available
-    norm_start = commonutils.normalize_clinical_date(start_datetime)
-    norm_end = commonutils.normalize_clinical_date(end_datetime)
+    norm_start = commonutils.validate_date(start_datetime)
+    norm_end = commonutils.validate_date(end_datetime)
 
     for obs in obs_list:
         # 3. Basic Filter: Form, Concept, and Voided status
@@ -850,7 +850,7 @@ def get_first_unsuppressed_viral_load_between_dates(doc, form_id, concept_id, st
             obs.get("voided") == 0):
 
             # 4. Normalize the observation date
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             
             # 5. Robust numeric conversion
             try:
@@ -879,8 +879,8 @@ def get_first_suppressed_viral_load_between_dates(doc, form_id, concept_id, star
     obs_list = doc.get("messageData", {}).get("obs", [])
     matching_obs = []
 
-    norm_start = commonutils.normalize_clinical_date(start_datetime)
-    norm_end = commonutils.normalize_clinical_date(end_datetime)
+    norm_start = commonutils.validate_date(start_datetime)
+    norm_end = commonutils.validate_date(end_datetime)
 
     try:
         threshold = float(suppression_threshold)
@@ -908,7 +908,7 @@ def get_first_suppressed_viral_load_between_dates(doc, form_id, concept_id, star
         if is_voided:
             continue
 
-        obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+        obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
         if not isinstance(obs_dt, datetime) or norm_start is None or norm_end is None:
             continue
 
@@ -934,15 +934,15 @@ def get_first_unsuppressed_viral_load_between_dates2(doc, form_id, concept_id, s
     obs_list = doc.get("messageData", {}).get("obs", [])
     matching_obs = []
 
-    end_datetime=commonutils.normalize_clinical_date(end_datetime)
-    start_datetime=commonutils.normalize_clinical_date(start_datetime)  
+    end_datetime=commonutils.validate_date(end_datetime)
+    start_datetime=commonutils.validate_date(start_datetime)  
 
     for obs in obs_list:
         if (obs.get("formId") == form_id and
             obs.get("conceptId") == concept_id and
             obs.get("voided") == 0):
 
-            obs_dt = commonutils.normalize_clinical_date(obs.get("obsDatetime"))
+            obs_dt = commonutils.validate_date(obs.get("obsDatetime"))
             value_numeric = float(obs.get("valueNumeric")) if obs.get("valueNumeric") is not None else None  # convert to float
             if isinstance(obs_dt, datetime) and start_datetime and end_datetime and value_numeric is not None:
                 if start_datetime <= obs_dt <= end_datetime and value_numeric >= suppression_threshold:
@@ -953,7 +953,7 @@ def get_first_unsuppressed_viral_load_between_dates2(doc, form_id, concept_id, s
         return None
 
     # Sort by datetime in ascending order and return the first one
-    matching_obs.sort(key=lambda x: commonutils.normalize_clinical_date(x.get("obsDatetime")) or datetime(1900,1,1))
+    matching_obs.sort(key=lambda x: commonutils.validate_date(x.get("obsDatetime")) or datetime(1900,1,1))
     return matching_obs[0]
 
 def get_arv_obs_rev(doc, formid, conceptid, n, sort_key='obsDatetime'):

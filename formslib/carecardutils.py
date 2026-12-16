@@ -102,7 +102,27 @@ def get_current_tb_status_obs(doc, cutoff_datetime: Optional[datetime] = None):
 
 def get_current_weight_obs(doc, cutoff_datetime: Optional[datetime] = None):
     weight_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,WEIGHT_KG_CONCEPT_ID,cutoff_datetime)
-    return weight_obs    
+    return weight_obs
+
+def get_current_height_obs(doc, cutoff_datetime: Optional[datetime] = None):
+    height_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,HEIGHT_CM_CONCEPT_ID,cutoff_datetime)
+    return height_obs
+
+def get_current_temperature_obs(doc, cutoff_datetime: Optional[datetime] = None):
+    temperature_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,TEMPERATURE_CONCEPT_ID,cutoff_datetime)
+    return temperature_obs
+
+def get_current_systolic_bp_obs(doc, cutoff_datetime: Optional[datetime] = None):
+    systolic_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,SYSTOLIC_BP_CONCEPT_ID,cutoff_datetime)
+    return systolic_obs
+
+def get_current_diastolic_bp_obs(doc, cutoff_datetime: Optional[datetime] = None):
+    diastolic_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,DIASTOLIC_BP_CONCEPT_ID,cutoff_datetime)
+    return diastolic_obs
+
+def get_current_bmi_obs(doc, cutoff_datetime: Optional[datetime] = None):
+    bmi_obs=obsutils.get_last_obs_before_date(doc,CARE_CARD_FORM_ID,BMI_CONCEPT_ID,cutoff_datetime)
+    return bmi_obs
 
 def get_current_pregnancy_status(doc, cutoff_datetime: Optional[datetime] = None):
     obs = obsutils.get_last_obs_before_date(doc, CARE_CARD_FORM_ID, PREGNANCY_STATUS_CONCEPT_ID, cutoff_datetime)
