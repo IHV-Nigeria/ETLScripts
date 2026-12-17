@@ -41,8 +41,8 @@ def export_iit_episode_data(patient_baseline_file=None, iit_episode_file=None, c
 def export_drug_pickup_info(pickupinfo_filename=None, cutoff_datetime=None, target_datim_codes=None):
     db_name=MONGO_DATABASE_NAME
     db = mongo_dao.get_db_connection(db_name)
-    cursor = mongo_dao.get_containers_by_datim_list(db, target_datim_codes, db_name)
-    size = mongo_dao.get_container_by_datim_list_size(db, target_datim_codes, db_name)
+    cursor, size = mongo_dao.get_containers_by_datim_list(db, target_datim_codes, db_name)
+    # size = mongo_dao.get_container_by_datim_list_size(db, target_datim_codes, db_name)
     print(f"Processing {size} ART containers for drug pickup info...")
     load_facility_cache(db, db_name)
 
@@ -101,7 +101,8 @@ def export_drug_pickup_info(pickupinfo_filename=None, cutoff_datetime=None, targ
                 "vl_before_iit": vl_before_iit,
                 "vl_before_iit_date": vl_before_iit_date,
                 "vl_after_iit": vl_after_iit,
-                "vl_after_iit_date": vl_after_iit_date
+                "vl_after_iit_date": vl_after_iit_date,
+                "treatment_outcome": ctdutils.get_patient_outcome(doc, cutoff_datetime),
                  }
             batch_list.append(record)          
             if len(batch_list) >= BATCH_SIZE:
@@ -131,9 +132,9 @@ def export_patient_baseline_data(patient_level_file=None, cutoff_datetime=None, 
     cutoff_datetime = datetime(2025, 12, 31, 23, 59, 59)
     db = mongo_dao.get_db_connection(db_name)
     #cursor = mongo_dao.get_art_containers(db,db_name)
-    cursor = mongo_dao.get_containers_by_datim_list(db,target_datim_codes, db_name)
+    cursor, size = mongo_dao.get_containers_by_datim_list(db,target_datim_codes, db_name)
     #size = mongo_dao.get_art_container_size(db,db_name)
-    size = mongo_dao.get_container_by_datim_list_size(db, target_datim_codes, db_name)
+    # size = mongo_dao.get_container_by_datim_list_size(db, target_datim_codes, db_name)
     print(f"Processing {size} ART containers...")
     load_facility_cache(db, db_name)
     BATCH_SIZE = 1000
@@ -218,6 +219,7 @@ def export_patient_baseline_data(patient_level_file=None, cutoff_datetime=None, 
                 "current_pregnancy_status_date": obsutils.getObsDatetimeFromObs(current_pregnancy_status_obs) if current_pregnancy_status_obs else None,
                 "current_viral_load": obsutils.getValueNumericFromObs(current_viral_load_obs),
                 "current_viral_load_date": current_viral_load_obsdatetime,
+                "treatment_outcome": ctdutils.get_patient_outcome(doc, cutoff_datetime),
             }
 
                 
